@@ -49,6 +49,7 @@ from build123d import (
     export_step,
     export_stl,
     extrude,
+    fillet,
     loft,
 )
 
@@ -56,13 +57,13 @@ from build123d import (
 # 1. PARAMETRIC DIMENSIONS (all in mm — tweak freely)
 # =============================================================================
 
-# --- Battery Bay (dead-center X=0, Y=0) ---
-BAT_W = 39.0          # X inner width
-BAT_L = 76.0          # Y inner length
-BAT_D = 26.0          # Z inner depth
+# --- Battery Bay (dead-center X=0, Y=0; fits 75x40x20 mm battery + wire/foam margin) ---
+BAT_W = 41.0          # X inner width (40 mm + 1.0 mm clearance)
+BAT_L = 76.0          # Y inner length (75 mm + 1.0 mm clearance)
+BAT_D = 22.0          # Z inner depth (20 mm + 2.0 mm top headroom for leads/foam)
 FLOOR_T = 2.0         # Bottom floor thickness
 
-# --- 5x7 cm Perfboard Deck (starts directly above battery bay at Z=28.0 mm) ---
+# --- 5x7 cm Perfboard Deck (starts directly above battery bay at Z=24.0 mm) ---
 PERF_W = 50.0         # Nominal perfboard width (X)
 PERF_L = 70.0         # Nominal perfboard length (Y)
 PERF_CLEAR = 1.0      # Total clearance (+0.5 mm per side)
@@ -76,16 +77,16 @@ M2_PILOT_R = 0.85     # M2 self-tapping pilot hole radius (Ø1.7 mm for PLA)
 BODY_W = 60.0         # Central body outer width (X: -30.0 .. +30.0)
 BODY_L = 86.0         # Central body outer length (Y: -43.0 .. +43.0)
 BODY_CORNER_R = 6.0   # Soft rounded corners (matches Sesame aesthetic)
-UNDERBELLY_H = 11.0   # Tapered boat-hull lower skirt Z=0..11.0 mm
-BELLY_BOT_W = 48.0    # Bottom tapered width (clears 39 mm battery with 4.5 mm/side)
+UNDERBELLY_H = 7.0    # Tapered boat-hull lower skirt Z=0..7.0 mm (40.6 deg support-free!)
+BELLY_BOT_W = 48.0    # Bottom tapered width (clears 41 mm battery with 3.5 mm/side)
 BELLY_BOT_L = 81.0    # Bottom tapered length (clears 76 mm battery with 2.5 mm/end)
-SERVO_WING_H = 17.0   # Midsection & servo wings Z=11.0..28.0 mm
-DECK_Z = UNDERBELLY_H + SERVO_WING_H  # 28.0 mm (flush seam with Cat Top Cover!)
+SERVO_WING_H = 17.0   # Midsection & servo wings Z=7.0..24.0 mm
+DECK_Z = UNDERBELLY_H + SERVO_WING_H  # 24.0 mm (flush seam with Cat Top Cover!)
 
 COVER_WALL = 2.4      # Top cover wall thickness
 COVER_CLEAR = 0.30    # Mating clearance per side on rabbet tenon
-RABBET_H = 3.5        # Overlap height (base Z=28.0..31.5; cover local Z=0..3.5)
-BASE_TOTAL_H = DECK_Z + RABBET_H      # 31.5 mm
+RABBET_H = 3.5        # Overlap height (base Z=24.0..27.5; cover local Z=0..3.5)
+BASE_TOTAL_H = DECK_Z + RABBET_H      # 27.5 mm
 
 TENON_W = BODY_W - 2.0 * (COVER_WALL + COVER_CLEAR)     # 54.6 mm
 TENON_L = BODY_L - 2.0 * (COVER_WALL + COVER_CLEAR)     # 80.6 mm
@@ -93,8 +94,8 @@ TENON_R = max(0.5, BODY_CORNER_R - (COVER_WALL + COVER_CLEAR))  # 3.3 mm
 
 # --- Side M2 Cover Fasteners (flat spotface seats across corner tangent) ---
 COVER_SCREW_Y = 37.2          # +0.85 mm solid wall to perfboard tray (Y=35.5)
-COVER_SCREW_Z_LOCAL = RABBET_H / 2.0  # 1.75 mm (world Z=29.75 mm)
-COVER_SCREW_PILOT_DEPTH = 6.0 # Clears battery bay (X=+-19.5) by 1.8 mm; fits M2x6/M2x8
+COVER_SCREW_Z_LOCAL = RABBET_H / 2.0  # 1.75 mm (world Z=25.75 mm)
+COVER_SCREW_PILOT_DEPTH = 5.5 # Clears 41mm battery bay (X=+-20.5) by 1.3 mm; fits M2x6/M2x8
 COVER_SPOTFACE_W = 4.6        # Flat vertical seat width for Ø3.8~4.0 mm M2 head
 COVER_SPOTFACE_D = 0.75       # Flat vertical plane at |X|=29.25 mm (leaves 1.65 mm wall)
 
@@ -153,41 +154,57 @@ LCD154_STANDOFF_D = 2.0      # Boss height matching LCD glass thickness
 LCD154_CRADLE_D = 4.6        # Rail depth inward from inner front face
 LCD154_BOSS_R = 2.3          # Ø4.6 mm M2 boss outer radius
 
-# --- Cat Ears (perched cleanly on front shoulders, wide clear gap for mic) ---
-EAR_OFFSET_X = 14.5          # Symmetric center X
-EAR_OFFSET_Y = 23.0          # Perched just behind front brow ridge
-EAR_BASE_Z = 36.2            # Embedded 3.8 mm below crown (strictly outside inner cavity)
-EAR_HEIGHT = 14.0            # Tips peak at Z ~50.2 mm (world ~78.2 mm)
+# --- Separate Glue-On Cat Ears (original Sesame style; flat crown for upside-down print) ---
+EAR_OFFSET_X = 15.0          # Symmetric center X on flat Z=40.0 crown shoulders
+EAR_OFFSET_Y = 23.0          # Clears touch recess (Y=19.5) and front crown arc
+EAR_PLUG_W = 11.0            # Ear bottom locating base width (X)
+EAR_PLUG_D = 6.2             # Ear bottom locating base depth (Y)
+EAR_PLUG_R = 2.1             # Base rounded corner radius
+EAR_POCKET_DEPTH = 0.60      # Shallow alignment recess on flat Z=40.0 crown (Z=39.4..40.0)
+EAR_POCKET_CLEAR = 0.15      # Glue clearance per side
+EAR_HEIGHT = 14.0            # Ear height proud above Z=40.0 crown (total ear part height 14.6 mm)
 
-# --- Forehead INMP441 / I2S Mic (2x mounting holes spaced 13.0 mm apart) ---
-MIC_OFFSET_Y = 25.5          # Center forehead between cat ears
+# --- Right-Cheek Ø14 mm Round INMP441 Mic (omnidirectional, 13.0 mm side notch pitch) ---
+MIC_SIDE_Y = 19.0            # Forward right cheek (clears hip servo arm, LCD & rear speaker)
+MIC_SIDE_Z = 19.5            # High on cheek wall (local Z=12.5..26.5, world Z=40.5..54.5)
+MIC_PCB_D = 14.0             # Round PCB outer diameter (from measured module photo)
+MIC_SIDE_SLOPE = (56.9 / 2.0 - BODY_W / 2.0) / (REAR_ARC_START_Z - RABBET_H)  # -0.062
+MIC_SIDE_TILT_RAD = math.atan(-MIC_SIDE_SLOPE)  # 3.548 deg inward wall taper
+MIC_COS_TILT = math.cos(MIC_SIDE_TILT_RAD)
+MIC_SIN_TILT = math.sin(MIC_SIDE_TILT_RAD)
+MIC_SIDE_X_OUT = BODY_W / 2.0 + (MIC_SIDE_Z - RABBET_H) * MIC_SIDE_SLOPE  # 29.008 mm
+RIGHT_MIC_PLANE = Plane(
+    origin=(MIC_SIDE_X_OUT, MIC_SIDE_Y, MIC_SIDE_Z),
+    x_dir=(0.0, 1.0, 0.0),
+    z_dir=(MIC_COS_TILT, 0.0, MIC_SIN_TILT),
+)
 MIC_PORT_R = 1.5             # Ø3.0 mm acoustic through-hole
-MIC_COUNTERSINK_R = 2.2      # Ø4.4 mm top chamfer/countersink radius
-MIC_COUNTERSINK_D = 0.6      # Countersink depth
-MIC_HOLE_DX = 13.0           # Two M2 mounting hole pitch along X (+-6.5 mm)
-MIC_BOSS_R = 2.4             # Ø4.8 mm boss outer radius
-MIC_BOSS_H = 3.2             # Boss height downward from inner roof (Z=34.2..37.4)
-MIC_SEAL_OR = 2.8            # Ø5.6 mm inner acoustic seal ring OD
-MIC_SEAL_H = 0.6             # Seal ring protrusion downward from inner roof
+MIC_COUNTERSINK_R = 2.2      # Ø4.4 mm outer chamfer/countersink radius
+MIC_COUNTERSINK_D = 0.55     # Countersink depth
+MIC_HOLE_DY = 13.0           # Two semicircular notch clamping M2 boss pitch (+-6.5 mm in Y)
+MIC_BOSS_R = 2.4             # Ø4.8 mm boss outer radius (M2 pan head grabs PCB notches)
+MIC_BOSS_H = 0.6             # Flush with 0.6 mm seal ring so Ø14 mm PCB seats dead-flat!
+MIC_SEAL_OR = 2.8            # Ø5.6 mm inner acoustic seal ring OD (seals golden PCB face)
+MIC_SEAL_H = 0.6             # Seal ring protrusion inward from inner cheek wall
 
-# --- Acoustic Isolation Baffle Rib ---
-BAFFLE_Y = 20.8              # Between mic bosses (+23.1) and touch pocket (+19.5)
-BAFFLE_W = 36.0              # Width across curved crown interior
-BAFFLE_T = 1.4               # Rib thickness
-BAFFLE_H = 4.2               # Rib height downward from inner roof
-
-# --- TTP223 Hidden Top-Center Touch (20x20 mm 4-hole pitch, flush to thin top wall) ---
-TTP_OFFSET_Y = 7.0           # Top-center petting zone
-TTP_RECESS_W = 25.0          # Flat PCB seating recess width (fits 24x24 / 25x25 mm boards)
+# --- TTP223 Hidden Top-Center Touch (20x20 mm 4-hole pitch, ~24x24 mm PCB, 3-pin at -Y) ---
+TTP_OFFSET_Y = 7.0           # Top-center petting zone (PCB center)
+TTP_RECESS_W = 25.0          # Flat PCB seating recess width (fits ~24x24 mm board)
 TTP_RECESS_L = 25.0          # Flat PCB seating recess length
 TTP_HOLE_DX = 20.0           # 4x PCB locating hole X pitch (+-10.0 mm)
 TTP_HOLE_DY = 20.0           # 4x PCB locating hole Y pitch (+-10.0 mm)
 TTP_PIN_R = 0.9              # Ø1.8 mm locating pins (fit M2/M2.5/M3 holes)
 TTP_PIN_H = 2.8              # Pin length downward from recess ceiling
 TTP_REMAINING_WALL = 1.2     # Intact PLA sensing wall (no air gap, zero top hole!)
+TTP_SOLDER_SLOT_W = 10.0     # Relief slot width for SIG/VCC/GND solder bumps on -Y edge
+TTP_SOLDER_SLOT_L = 4.0      # Relief slot length
+TTP_SOLDER_SLOT_D = 0.60     # Shallow depth into ceiling (leaves 0.60 mm intact roof!)
+TTP_SOLDER_SLOT_DY = -8.8    # Offset toward -Y header edge (between rear mounting holes)
+TTP_HDR_NOTCH_W = 12.0       # Clearance notch width on -Y recess rim for 3-pin header
 TTP_CLAMP_BOSS_DX = 32.4     # Outer M2 clamp boss pitch (+-16.2 mm, clears 25mm pocket)
 TTP_CLAMP_BOSS_R = 2.8       # Ø5.6 mm clamp boss outer radius
 TTP_CLAMP_BOSS_H = 3.0       # Clamp boss height downward from inner roof (Z=34.4..37.4)
+TTP_PAD_SHIFT_Y = 3.5        # Silver circular foil pad sits toward +Y opposite 3-pin header
 TTP_RING_OR = 7.5            # Ø15.0 mm subtle outer engraved touch ring OD
 TTP_RING_IR = 6.6            # Ø13.2 mm subtle outer engraved touch ring ID
 TTP_RING_DEPTH = 0.30        # Shallow indicator groove depth on top exterior
@@ -279,45 +296,71 @@ def make_profile_sketch(z, x_w, y_min, y_max, r):
     return sk.sketch
 
 
-def build_cat_ear(side=1.0):
-    """Build one plump rounded Sesame-Cat ear with shallow inner-ear triangular recess."""
-    # Ear local space: origin at ear base center, Z=up along ear, +Y=front, +X=right
+def build_cat_ear_part(side=1.0):
+    """
+    Build one separate glue-on cat ear styled after original Sesame Top-Cover-Cat-v100.
+    Local frame: flat Z=0.0 bottom locating base centered at (0, 0), +Y=front, +Z=up.
+    Prints cleanly upright (Z=0 on bed) with zero supports; mirrors across YZ for left ear.
+    """
+    p_z = EAR_POCKET_DEPTH  # 0.60 mm locating plug height
+    front_slope = -0.1800   # exact collinear 10.2 deg backward lean matching tilted head face
+    tilt_rad = math.atan(-front_slope)
+    cos_e = math.cos(tilt_rad)
+    sin_e = math.sin(tilt_rad)
+
+    def ear_sk(z, x0, x1, y0, y1, r):
+        w = x1 - x0
+        d = y1 - y0
+        cx = 0.5 * (x0 + x1)
+        cy = 0.5 * (y0 + y1)
+        rr = safe_r(w, d, r)
+        with BuildSketch(Plane.XY.offset(z)) as sk:
+            with Locations((cx, cy)):
+                RectangleRounded(w, d, rr)
+        return sk.sketch
+
     with BuildPart() as ear:
+        # Flat 0.60 mm bottom locating plug (drops into cover's matching alignment pocket)
         with BuildSketch(Plane.XY.offset(0.0)):
-            RectangleRounded(12.8, 6.4, 2.8)
-        with BuildSketch(Plane.XY.offset(6.8)):
-            with Locations((side * 0.6, -0.8)):
-                RectangleRounded(8.6, 5.0, 2.1)
-        with BuildSketch(Plane.XY.offset(EAR_HEIGHT - 1.2)):
-            with Locations((side * 1.1, -1.5)):
-                RectangleRounded(4.2, 3.2, 1.4)
-        with BuildSketch(Plane.XY.offset(EAR_HEIGHT)):
-            with Locations((side * 1.2, -1.6)):
-                RectangleRounded(2.4, 2.0, 0.8)
-        loft(ruled=True)
+            RectangleRounded(EAR_PLUG_W, EAR_PLUG_D, EAR_PLUG_R)
+        extrude(amount=p_z)
 
-        # Cute shallow recessed inner-ear triangle facing forward (+Y)
-        inner_plane = Plane(
-            origin=(side * 0.5, 2.4, 5.2),
+        # Wide-flared Sesame wedge body (Z=0.60 .. 14.80 mm, +14.2 mm proud above crown)
+        # Collinear front face y_max = 3.10 + front_slope * (z - p_z)
+        sections = [
+            (p_z,        -5.5, 5.5, -3.10, 3.10, 2.10),
+            (p_z + 4.0,  -2.4, 7.6, -2.90, 3.10 + front_slope * 4.0,  2.00),
+            (p_z + 8.6,   1.4, 8.8, -2.68, 3.10 + front_slope * 8.6,  1.80),
+            (p_z + 12.2,  4.4, 8.4, -2.52, 3.10 + front_slope * 12.2, 1.30),
+            (p_z + 13.8,  5.3, 7.5, -2.42, 3.10 + front_slope * 13.8, 0.95),
+            (p_z + 14.4,  5.7, 7.0, -2.15, 3.10 + front_slope * 14.2, 0.60),
+        ]
+        loft([ear_sk(*s) for s in sections], ruled=True)
+
+        # Exact tilted front plane: x_dir=(+1,0,0), z_dir=(0,cos,sin)
+        # Note right-hand rule: y_dir = z x x = (0, +sin, -cos) points DOWN, so use -v to go UP!
+        ear_front = Plane(
+            origin=(0.0, 3.10, p_z),
             x_dir=(1.0, 0.0, 0.0),
-            z_dir=(0.0, 1.0, 0.14),
+            z_dir=(0.0, cos_e, sin_e),
         )
-        with BuildSketch(inner_plane):
-            Polygon(
-                (-3.0, -2.0),
-                (3.0, -2.0),
-                (side * 0.5, 5.0),
-            )
-        extrude(amount=-1.4, mode=Mode.SUBTRACT)
 
-        # Slight outward tilt (10 deg) & backward tilt matching head face
-        ear.part = ear.part.moved(
-            Location(
-                (side * EAR_OFFSET_X, EAR_OFFSET_Y, EAR_BASE_Z),
-                (-10.0, side * 10.0, 0.0),
-            )
-        )
-    return ear.part
+        # Step 1: soft outer bevel step of rounded-triangle inner-ear dish (0.75 mm deep)
+        with BuildSketch(ear_front.offset(0.2)) as sk_outer:
+            Polygon((-2.6, -1.5), (4.8, -1.5), (6.0, -10.2), align=None)
+            fillet(sk_outer.vertices(), radius=1.10)
+        extrude(amount=-0.95, mode=Mode.SUBTRACT)
+
+        # Step 2: deeper sculpted concave inner-ear dish (2.25 mm total depth, solid back >1.9 mm)
+        with BuildSketch(ear_front.offset(0.2)) as sk_inner:
+            Polygon((-1.2, -2.2), (4.0, -2.2), (5.1, -8.8), align=None)
+            fillet(sk_inner.vertices(), radius=0.95)
+        extrude(amount=-2.45, mode=Mode.SUBTRACT)
+
+    part = ear.part
+    if side < 0:
+        part = part.mirror(Plane.YZ)
+    return part
 
 
 # =============================================================================
@@ -368,12 +411,12 @@ def build_base_chassis():
                 mode=Mode.SUBTRACT,
             )
 
-        # 3.7 Rear perfboard-edge battery-lead relief slot (stays inside Y=-38.5)
-        with Locations((0, -36.5, DECK_Z - 2.0)):
+        # 3.7 Rear perfboard-edge battery-lead channel (18.0 x 4.5 mm -> 3.25 mm open behind perfboard)
+        with Locations((0, -36.5, DECK_Z - 3.0)):
             Box(
-                14.0,
-                4.0,
-                RABBET_H + 4.0,
+                18.0,
+                4.5,
+                RABBET_H + 5.0,
                 align=(Align.CENTER, Align.CENTER, Align.MIN),
                 mode=Mode.SUBTRACT,
             )
@@ -395,7 +438,7 @@ def build_base_chassis():
                 mode=Mode.SUBTRACT,
             )
 
-        # 3.9 2x side servo-wire routing slots in wings between front & rear pockets
+        # 3.9 2x side servo-wire routing slots in wings (13.0 x 6.0 mm, fits 4x Dupont plugs)
         wing_slot_x = BODY_W / 2.0 + SERVO_STANDOFF + 6.5  # Inner face at |X|=35.5
         with Locations(
             (wing_slot_x, 0, UNDERBELLY_H - 1.0),
@@ -403,7 +446,7 @@ def build_base_chassis():
         ):
             Box(
                 13.0,
-                4.0,
+                6.0,
                 SERVO_WING_H + 2.0,
                 align=(Align.CENTER, Align.CENTER, Align.MIN),
                 mode=Mode.SUBTRACT,
@@ -509,11 +552,17 @@ def build_top_cover():
             loft(inner_sks, ruled=True)
 
         # ---------------------------------------------------------------------
-        # 4.1 ADD PLUMP ROUNDED CAT EARS (fused onto brow shoulders)
+        # 4.1 CUT FLAT GLUE-ALIGNMENT POCKETS FOR SEPARATE CAT EARS (flat Z=40.0 roof!)
         # ---------------------------------------------------------------------
         for side in (-1.0, 1.0):
-            ear_part = build_cat_ear(side=side)
-            cover.part = cover.part + ear_part
+            with BuildSketch(Plane.XY.offset(COVER_TOTAL_H - EAR_POCKET_DEPTH)):
+                with Locations((side * EAR_OFFSET_X, EAR_OFFSET_Y)):
+                    RectangleRounded(
+                        EAR_PLUG_W + 2.0 * EAR_POCKET_CLEAR,
+                        EAR_PLUG_D + 2.0 * EAR_POCKET_CLEAR,
+                        EAR_PLUG_R + EAR_POCKET_CLEAR,
+                    )
+            extrude(amount=EAR_POCKET_DEPTH + 0.5, mode=Mode.SUBTRACT)
 
         # ---------------------------------------------------------------------
         # 4.2 ADD 1.54" TILTED LCD CRADLE & BOSSES (embedded 0.5 mm into wall)
@@ -565,31 +614,24 @@ def build_top_cover():
         extrude(amount=RABBET_H + 0.25, mode=Mode.SUBTRACT)
 
         # ---------------------------------------------------------------------
-        # 4.3 ADD TOP-CROWN INTERNAL MOUNTS (13mm Mic, Baffle, 20x20 Touch, Ø28 Speaker)
+        # 4.3 ADD INTERNAL MOUNTS (Right-Cheek Ø14 Mic, 20x20 Touch, Ø28 Speaker)
         # ---------------------------------------------------------------------
-        # Forehead Mic: 2x M2 bosses spaced 13.0 mm apart (+-6.5 mm) + seal ring
-        for mx in (-MIC_HOLE_DX / 2.0, MIC_HOLE_DX / 2.0):
-            with Locations((mx, MIC_OFFSET_Y, INNER_H - MIC_BOSS_H)):
-                Cylinder(
-                    radius=MIC_BOSS_R,
-                    height=MIC_BOSS_H + 0.5,
-                    align=(Align.CENTER, Align.CENTER, Align.MIN),
-                )
-        with Locations((0, MIC_OFFSET_Y, INNER_H - MIC_SEAL_H)):
-            Cylinder(
-                radius=MIC_SEAL_OR,
-                height=MIC_SEAL_H + 0.5,
-                align=(Align.CENTER, Align.CENTER, Align.MIN),
-            )
-
-        # Acoustic isolation baffle rib between mic and touch/speaker zone
-        with Locations((0, BAFFLE_Y, INNER_H - BAFFLE_H)):
-            Box(
-                BAFFLE_W,
-                BAFFLE_T,
-                BAFFLE_H + 0.5,
-                align=(Align.CENTER, Align.CENTER, Align.MIN),
-            )
+        # Right-cheek Ø14 mm INMP441 round mic cradle (embedded 0.5 mm into wall)
+        in_mic = RIGHT_MIC_PLANE.offset(-COVER_WALL + 0.5)
+        with BuildSketch(in_mic):
+            # Center acoustic seal ring around golden PCB hole (flush with bosses!)
+            Circle(MIC_SEAL_OR)
+            # 2x M2 clamping bosses spaced 13.0 mm along Y (match PCB semicircular notches)
+            for mu in (-MIC_HOLE_DY / 2.0, MIC_HOLE_DY / 2.0):
+                with Locations((mu, 0.0)):
+                    Circle(MIC_BOSS_R)
+        extrude(amount=-(MIC_BOSS_H + 0.5))
+        # 2x small vertical locating stops (top/bottom of Ø14 mm PCB; leaves headers clear!)
+        with BuildSketch(in_mic):
+            for mv in (-7.7, 7.7):
+                with Locations((0.0, mv)):
+                    RectangleRounded(4.0, 1.2, 0.4)
+        extrude(amount=-(1.8 + 0.5))
 
         # Touch module: 2x outer M2 clamp bosses (for separate press-plate clamp)
         for tx in (-TTP_CLAMP_BOSS_DX / 2.0, TTP_CLAMP_BOSS_DX / 2.0):
@@ -628,29 +670,19 @@ def build_top_cover():
         # ---------------------------------------------------------------------
         # 4.4 SUBTRACT POCKETS, BLIND HOLES, AND ACOUSTIC OPENINGS
         # ---------------------------------------------------------------------
-        # Mic center acoustic port (Ø3.0 mm) + top chamfer (Ø4.4 x 0.6 mm)
-        with Locations((0, MIC_OFFSET_Y, COVER_TOTAL_H + 0.5)):
-            Cylinder(
-                radius=MIC_PORT_R,
-                height=COVER_ROOF + MIC_SEAL_H + 1.5,
-                align=(Align.CENTER, Align.CENTER, Align.MAX),
-                mode=Mode.SUBTRACT,
-            )
-            Cylinder(
-                radius=MIC_COUNTERSINK_R,
-                height=MIC_COUNTERSINK_D + 0.5,
-                align=(Align.CENTER, Align.CENTER, Align.MAX),
-                mode=Mode.SUBTRACT,
-            )
-        # Mic 2x strictly BLIND M2 pilot holes (stop at Z=38.6 mm -> 1.4 mm solid top roof!)
-        for mx in (-MIC_HOLE_DX / 2.0, MIC_HOLE_DX / 2.0):
-            with Locations((mx, MIC_OFFSET_Y, INNER_H - MIC_BOSS_H - 0.3)):
-                Cylinder(
-                    radius=M2_PILOT_R,
-                    height=MIC_BOSS_H + 1.5,
-                    align=(Align.CENTER, Align.CENTER, Align.MIN),
-                    mode=Mode.SUBTRACT,
-                )
+        # Right-cheek mic center acoustic port (Ø3.0 mm) + outer chamfer (Ø4.4 x 0.55 mm)
+        with BuildSketch(RIGHT_MIC_PLANE.offset(0.6)):
+            Circle(MIC_PORT_R)
+        extrude(amount=-(COVER_WALL + MIC_SEAL_H + 1.8), mode=Mode.SUBTRACT)
+        with BuildSketch(RIGHT_MIC_PLANE.offset(0.6)):
+            Circle(MIC_COUNTERSINK_R)
+        extrude(amount=-(MIC_COUNTERSINK_D + 0.6), mode=Mode.SUBTRACT)
+        # 2x strictly BLIND M2 pilot holes on side mic bosses (stop 1.0 mm inside outer cheek -> 2.0 mm bite!)
+        with BuildSketch(RIGHT_MIC_PLANE.offset(-1.0)):
+            for mu in (-MIC_HOLE_DY / 2.0, MIC_HOLE_DY / 2.0):
+                with Locations((mu, 0.0)):
+                    Circle(M2_PILOT_R)
+        extrude(amount=-(COVER_WALL + MIC_BOSS_H - 0.5), mode=Mode.SUBTRACT)
 
         # Touch module flush pocket upward into roof (leaves exact 1.2 mm intact PLA wall!)
         ttp_ceiling = COVER_TOTAL_H - TTP_REMAINING_WALL  # 38.8 mm
@@ -658,6 +690,24 @@ def build_top_cover():
             Box(
                 TTP_RECESS_W,
                 TTP_RECESS_L,
+                ttp_ceiling - (INNER_H - 0.5),
+                align=(Align.CENTER, Align.CENTER, Align.MIN),
+                mode=Mode.SUBTRACT,
+            )
+        # Shallow solder-bump relief slot on -Y header edge (leaves 0.60 mm intact top roof!)
+        with Locations((0, TTP_OFFSET_Y + TTP_SOLDER_SLOT_DY, ttp_ceiling - 0.1)):
+            Box(
+                TTP_SOLDER_SLOT_W,
+                TTP_SOLDER_SLOT_L,
+                TTP_SOLDER_SLOT_D + 0.1,
+                align=(Align.CENTER, Align.CENTER, Align.MIN),
+                mode=Mode.SUBTRACT,
+            )
+        # Clearance notch on -Y recess rim so bent 3-pin header clears effortlessly
+        with Locations((0, TTP_OFFSET_Y - TTP_RECESS_L / 2.0 - 0.8, INNER_H - 0.5)):
+            Box(
+                TTP_HDR_NOTCH_W,
+                2.6,
                 ttp_ceiling - (INNER_H - 0.5),
                 align=(Align.CENTER, Align.CENTER, Align.MIN),
                 mode=Mode.SUBTRACT,
@@ -680,9 +730,9 @@ def build_top_cover():
                     align=(Align.CENTER, Align.CENTER, Align.MIN),
                     mode=Mode.SUBTRACT,
                 )
-        # Subtle engraved top touch ring (0.30 mm deep, non-perforating)
+        # Subtle engraved top touch ring (0.30 mm deep, shifted +Y directly over silver foil pad)
         with BuildSketch(Plane.XY.offset(COVER_TOTAL_H - TTP_RING_DEPTH)):
-            with Locations((0, TTP_OFFSET_Y)):
+            with Locations((0, TTP_OFFSET_Y + TTP_PAD_SHIFT_Y)):
                 Circle(TTP_RING_OR)
                 Circle(TTP_RING_IR, mode=Mode.SUBTRACT)
         extrude(amount=TTP_RING_DEPTH + 0.5, mode=Mode.SUBTRACT)
@@ -864,15 +914,23 @@ if __name__ == "__main__":
     out_dir = Path(__file__).resolve().parent / "out"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    print("Building v3 Sesame-Cat tapered base chassis...")
+    print("Building v5 Sesame-Cat tapered base chassis...")
     base_part = build_base_chassis()
     export_step(base_part, str(out_dir / "sesame_xiaozhi_base.step"))
     export_stl(base_part, str(out_dir / "sesame_xiaozhi_base.stl"))
 
-    print("Building v3 cute Sesame-Cat top cover (14-deg tilted 1.54\" + cat ears)...")
+    print("Building v5 flat-top Sesame-Cat top cover (side-cheek Ø14 mic + ear sockets)...")
     cover_part = build_top_cover()
     export_step(cover_part, str(out_dir / "sesame_xiaozhi_top_cover.step"))
     export_stl(cover_part, str(out_dir / "sesame_xiaozhi_top_cover.stl"))
+
+    print("Building separate sculpted Sesame-style cat ears (L & R, flat base Z=0)...")
+    ear_r = build_cat_ear_part(side=1.0)
+    ear_l = build_cat_ear_part(side=-1.0)
+    export_step(ear_r, str(out_dir / "sesame_xiaozhi_cat_ear_R.step"))
+    export_stl(ear_r, str(out_dir / "sesame_xiaozhi_cat_ear_R.stl"))
+    export_step(ear_l, str(out_dir / "sesame_xiaozhi_cat_ear_L.step"))
+    export_stl(ear_l, str(out_dir / "sesame_xiaozhi_cat_ear_L.stl"))
 
     print("Building touch PCB press-plate clamp...")
     clamp_part = build_touch_clamp()
@@ -880,11 +938,15 @@ if __name__ == "__main__":
     export_stl(clamp_part, str(out_dir / "sesame_xiaozhi_touch_clamp.stl"))
 
     cover_assembled = cover_part.moved(Location((0, 0, DECK_Z)))
-    assembly = Compound(children=[base_part, cover_assembled])
+    ear_z_world = DECK_Z + COVER_TOTAL_H - EAR_POCKET_DEPTH
+    ear_r_asm = ear_r.moved(Location((EAR_OFFSET_X, EAR_OFFSET_Y, ear_z_world)))
+    ear_l_asm = ear_l.moved(Location((-EAR_OFFSET_X, EAR_OFFSET_Y, ear_z_world)))
+    assembly = Compound(children=[base_part, cover_assembled, ear_r_asm, ear_l_asm])
     export_step(assembly, str(out_dir / "sesame_xiaozhi_assembly.step"))
 
-    print("Done! Exported v3 STEP and STL files to:", out_dir)
+    print("Done! Exported v5 STEP and STL files to:", out_dir)
     print(f"  Base:        {TOTAL_W:.1f} x {BODY_L:.1f} x {BASE_TOTAL_H:.1f} mm (deck Z={DECK_Z:.1f})")
-    print(f"  Top Cover:   {BODY_W:.1f} x {BODY_L:.1f} x {COVER_TOTAL_H:.1f} mm (+ ears ~{EAR_BASE_Z + EAR_HEIGHT:.1f} mm)")
+    print(f"  Top Cover:   {BODY_W:.1f} x {BODY_L:.1f} x {COVER_TOTAL_H:.1f} mm (flat Z={COVER_TOTAL_H:.1f} upside-down print!)")
+    print(f"  Cat Ears:    L & R separate sculpted parts ({EAR_PLUG_W:.1f}x{EAR_PLUG_D:.1f} plug, +{EAR_HEIGHT:.1f} mm tall)")
     print(f"  Touch Clamp: 37.6 x 18.0 x 4.8 mm (2x M2 press-plate for 20x20 mm touch PCB)")
-    print(f"  Assembly:    {TOTAL_W:.1f} x {BODY_L:.1f} x {DECK_Z + COVER_TOTAL_H:.1f} mm (ears ~{DECK_Z + EAR_BASE_Z + EAR_HEIGHT:.1f} mm)")
+    print(f"  Assembly:    {TOTAL_W:.1f} x {BODY_L:.1f} x {DECK_Z + COVER_TOTAL_H + EAR_HEIGHT:.1f} mm")
