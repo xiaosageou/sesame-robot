@@ -252,14 +252,14 @@ PERF_BOARD_T = 1.6           # Nominal 5x7 cm perfboard thickness (mount Z=0 sit
 PCA_PLATE_X_IN = 20.6        # -X face of vertical plate (plate X=[20.6, 22.6], clears mic snap X>=23.2)
 PCA_PLATE_T = 2.0            # Vertical back plate thickness
 PCA_BOSS_PROTRUDE = 0.6      # 4x M2.5 bosses protrude -X to X=20.0 (PCB sits X=[18.4, 20.0])
-PCA_OFFSET_Y = -1.0          # PCB Y=[-32.25, +30.25] (clears front LCD cradle & rear wall)
+PCA_OFFSET_Y = 0.0           # PCB Y=[-31.25, +31.25] (clears front LCD cradle, rear wall & rear M2 screw)
 PCA_Z_BOT = 1.6              # Mount local Z of PCB bottom edge -> cover local Z=3.2..28.6 mm
 PCA_PCB_W = 25.4             # HW-170 PCB width (becomes vertical height Z)
 PCA_PCB_L = 62.5             # HW-170 PCB length (along Y)
 PCA_HOLE_DY = 55.5           # Verified from quadruped-desk-pet base STL
 PCA_HOLE_DZ = 19.0           # Verified from quadruped-desk-pet base STL
 PCA_PILOT_R = 1.10           # Ø2.2 mm self-tapping pilot hole for M2.5x6/8 (or M3x6)
-PCA_FOOT_T = 2.6             # Bottom mounting rail thickness on perfboard (shares right (+22,+-32) M2 holes)
+PCA_FOOT_T = 2.8             # Bottom mounting rail thickness on perfboard (shares right (+22,+-32) M2 holes)
 
 
 # =============================================================================
@@ -954,10 +954,10 @@ def build_pca9685_mount():
     )
 
     with BuildPart() as mount:
-        # 1. Bottom perfboard mounting rail (Z=0..2.6, X=20.0..24.8, Y=-34.8..+34.8)
+        # 1. Bottom perfboard mounting rail (Z=0..2.8, X=20.0..25.2, Y=-34.8..+34.8)
         with BuildSketch(Plane.XY.offset(0.0)):
-            with Locations((22.4, 0.0)):
-                RectangleRounded(4.8, 69.6, 2.2)
+            with Locations((22.6, 0.0)):
+                RectangleRounded(5.2, 69.6, 2.2)
         extrude(amount=PCA_FOOT_T)
 
         # 2. Lower PCB resting shelf protruding -X to X=17.8 (Z=0..1.55)
@@ -966,49 +966,64 @@ def build_pca9685_mount():
                 RectangleRounded(3.2, 60.0, 0.8)
         extrude(amount=PCA_Z_BOT - 0.05)
 
-        # 3. Vertical back plate (X=20.6..22.6, Y=-31.3..+29.3, Z=0..27.0)
+        # 3. Vertical back plate (X=20.6..22.6, Y=-29.9..+29.5, Z=0..27.0; clears rear M2 & front cover curve)
         with BuildSketch(Plane.XY.offset(0.0)):
-            with Locations((PCA_PLATE_X_IN + PCA_PLATE_T / 2.0, PCA_OFFSET_Y)):
-                RectangleRounded(PCA_PLATE_T, 60.6, 0.6)
+            with Locations((PCA_PLATE_X_IN + PCA_PLATE_T / 2.0, -0.2)):
+                RectangleRounded(PCA_PLATE_T, 59.4, 0.6)
         extrude(amount=PCA_Z_BOT + PCA_PCB_W)
 
-        # 4. Three +X outer triangular stiffening gussets (avoid right-cheek mic Y=[10.6,27.4], Z_local=[11.1,27.9])
-        for gy in (-24.0, -2.0):
-            with BuildSketch(Plane.XZ.offset(-gy)):
-                Polygon((22.4, 2.4), (24.8, 2.4), (22.4, 21.0), align=None)
-            extrude(amount=1.2, both=True)
-        with BuildSketch(Plane.XZ.offset(-25.0)):
-            Polygon((22.4, 2.4), (24.8, 2.4), (22.4, 8.0), align=None)
-        extrude(amount=1.2, both=True)
+        # 3b. Thickened solid rear pillar & front-bottom boss block (+1.2 mm +X -> 3.8 mm M2.5 depth)
+        with BuildSketch(Plane.XY.offset(0.0)):
+            with Locations((22.2, -26.2)):
+                RectangleRounded(3.2, 7.4, 0.6)
+        extrude(amount=PCA_Z_BOT + PCA_PCB_W)
+        with BuildSketch(Plane.XY.offset(0.0)):
+            with Locations((22.2, 25.5)):
+                RectangleRounded(3.2, 8.0, 0.6)
+        extrude(amount=9.0)
 
-        # 5. 4x M2.5 mounting bosses protruding -X by 0.8 mm
+        # 4. Continuous +X L-corner triangular spine + two solid-pillar gussets (no middle gusset in cutout)
+        #    Note: Plane.XZ normal is -Y, so offset(+0.75) sits at world Y=-0.75 -> spans Y=[-29.0, +27.5]
+        with BuildSketch(Plane.XZ.offset(0.75)):
+            Polygon((22.4, 2.6), (25.2, 2.6), (22.4, 6.2), align=None)
+        extrude(amount=28.25, both=True)
+        # Rear full-height gusset on solid rear pillar (Y=[-26.6, -23.4])
+        with BuildSketch(Plane.XZ.offset(25.0)):
+            Polygon((22.4, 2.6), (25.2, 2.6), (22.4, 24.0), align=None)
+        extrude(amount=1.6, both=True)
+        # Front-low gusset on solid front pillar (Y=[+21.9, +25.1], clears right-cheek mic Z_cover>=11.1)
+        with BuildSketch(Plane.XZ.offset(-23.5)):
+            Polygon((22.4, 2.6), (25.2, 2.6), (22.4, 9.0), align=None)
+        extrude(amount=1.6, both=True)
+
+        # 5. 4x M2.5 mounting bosses protruding -X by 0.8 mm (R=2.2 clears rear M2 head R=2.05 at Y=-32.0)
         for hy in (PCA_OFFSET_Y - PCA_HOLE_DY / 2.0, PCA_OFFSET_Y + PCA_HOLE_DY / 2.0):
             for hz in (PCA_Z_BOT + 3.2, PCA_Z_BOT + 3.2 + PCA_HOLE_DZ):
                 with BuildSketch(yz_plane.offset(0.2)):
                     with Locations((hy, hz)):
-                        Circle(2.4)
+                        Circle(2.2)
                 extrude(amount=-(PCA_BOSS_PROTRUDE + 0.2))
 
-        # 6. Chamfered octagonal central cutout (support-free; clears PCB solder pins & right-cheek mic)
+        # 6. Chamfered octagonal central cutout strictly within X=[20.1, 22.7], Y=[-22.0, +21.0], Z=[6.5, 22.0]
         with BuildSketch(yz_plane.offset(-0.5)):
             Polygon(
-                (-23.0,  6.0),
-                ( 21.0,  6.0),
-                ( 21.0, 18.0),
-                ( 16.5, 22.5),
-                (-18.5, 22.5),
-                (-23.0, 18.0),
+                (-22.0,  6.5),
+                ( 21.0,  6.5),
+                ( 21.0, 17.5),
+                ( 16.5, 22.0),
+                (-17.5, 22.0),
+                (-22.0, 17.5),
                 align=None,
             )
-        extrude(amount=PCA_PLATE_T + 1.5, mode=Mode.SUBTRACT)
+        extrude(amount=PCA_PLATE_T + 0.6, mode=Mode.SUBTRACT)
 
-        # 7. 4x M2.5 pilot holes (Ø2.2 mm) through bosses + vertical plate
+        # 7. 4x M2.5 pilot holes (Ø2.2 mm) through bosses + vertical plate / thickened pillars (X=19.5..24.1)
         with BuildSketch(yz_plane.offset(-PCA_BOSS_PROTRUDE - 0.5)):
             for hy in (PCA_OFFSET_Y - PCA_HOLE_DY / 2.0, PCA_OFFSET_Y + PCA_HOLE_DY / 2.0):
                 for hz in (PCA_Z_BOT + 3.2, PCA_Z_BOT + 3.2 + PCA_HOLE_DZ):
                     with Locations((hy, hz)):
                         Circle(PCA_PILOT_R)
-        extrude(amount=PCA_PLATE_T + PCA_BOSS_PROTRUDE + 1.0, mode=Mode.SUBTRACT)
+        extrude(amount=4.6, mode=Mode.SUBTRACT)
 
         # 8. 2x M2 clearance holes (Ø2.4 mm) at perfboard right corners (+22.0, +-32.0)
         with BuildSketch(Plane.XY.offset(-0.5)):
