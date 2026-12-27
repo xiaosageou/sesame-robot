@@ -181,11 +181,15 @@ RIGHT_MIC_PLANE = Plane(
 MIC_PORT_R = 1.5             # Ø3.0 mm acoustic through-hole
 MIC_COUNTERSINK_R = 2.2      # Ø4.4 mm outer chamfer/countersink radius
 MIC_COUNTERSINK_D = 0.55     # Countersink depth
-MIC_HOLE_DY = 13.0           # Two semicircular notch clamping M2 boss pitch (+-6.5 mm in Y)
-MIC_BOSS_R = 2.4             # Ø4.8 mm boss outer radius (M2 pan head grabs PCB notches)
-MIC_BOSS_H = 0.6             # Flush with 0.6 mm seal ring so Ø14 mm PCB seats dead-flat!
 MIC_SEAL_OR = 2.8            # Ø5.6 mm inner acoustic seal ring OD (seals golden PCB face)
-MIC_SEAL_H = 0.6             # Seal ring protrusion inward from inner cheek wall
+MIC_SEAL_H = 0.6             # Seal ring & corner ledge height inward from inner cheek wall
+MIC_SNAP_INNER_R = 7.15      # Ø14.30 mm snug snap circle inner radius (+0.15 mm/side)
+MIC_CLIP_W = 3.2             # Tangential width of each diagonal snap arm
+MIC_CLIP_T = 1.25            # Radial thickness of each springy snap arm
+MIC_CLIP_PCB_GAP = 1.80      # Pocket depth for 1.6 mm PCB (+0.20 mm clearance)
+MIC_CLIP_BEAD = 0.45         # Inward retention lip grabbing Ø14 mm PCB rim by 0.30 mm
+MIC_CLIP_LIP_H = 1.00        # Lip thickness at clip tip
+MIC_CLIP_ANGLES = (45.0, 135.0, 225.0, 315.0)  # Clears 0/180 notches & 2x3 pin headers!
 
 # --- TTP223 Hidden Top-Center Touch (20x20 mm 4-hole pitch, ~24x24 mm PCB, 3-pin at -Y) ---
 TTP_OFFSET_Y = 7.0           # Top-center petting zone (PCB center)
@@ -228,7 +232,7 @@ SWITCH_Z_LOCAL = 15.0        # Spans local Z=5.2..24.8 (cleanly inside vertical 
 USBC_W = 12.5                # USB-C port access width
 USBC_H = 8.0                 # USB-C port access height
 USBC_X = 12.0                # Right-rear placement
-USBC_Z_LOCAL = 13.5          # World Z=41.5 mm (13.5 mm above perfboard deck Z=28.0)
+USBC_Z_LOCAL = 13.5          # World Z=37.5 mm (13.5 mm above perfboard deck Z=24.0)
 
 # --- Rear PH2.0 Pull-Out Charging Slot + Internal Zip-Tie Anchor (Option B) ---
 PH2_W = 8.8                  # Rounded pull-out slot width (fits 2-pin PH2.0 plug easily)
@@ -241,6 +245,20 @@ PH2_ANCHOR_Z_BOT = 20.5      # Zip-tie strain-relief bridge above PH2.0 slot (cl
 PH2_ANCHOR_H = 3.0           # Bridge height (Z=20.5..23.5 mm)
 PH2_ANCHOR_BAR_T = 2.0       # Crossbar thickness in Y
 PH2_ANCHOR_GAP_Y = 2.2       # Zip-tie thread gap between rear wall and crossbar
+
+# --- Second-Floor Bridge Mount for HW-170 16-Ch PCA9685 (62.5 x 25.4 mm, holes 55.5 x 19.0 mm) ---
+PERF_BOARD_T = 1.6           # Nominal 5x7 cm perfboard thickness (mount Z=0 sits at cover local Z=1.6)
+PCA_OFFSET_X = 5.5           # Slightly right to clear rear-left KCD1 switch (X<-8.4) & right mic (X>23.2)
+PCA_OFFSET_Y = -2.0          # Clears tilted front LCD cradle (Y>30.6) & rear PH2.0 bridge (Y<-36.4)
+PCA_PCB_W = 25.4             # HW-170 PCB width (X)
+PCA_PCB_L = 62.5             # HW-170 PCB length (Y)
+PCA_HOLE_DX = 19.0           # Verified from quadruped-desk-pet base STL
+PCA_HOLE_DY = 55.5           # Verified from quadruped-desk-pet base STL
+PCA_DECK_Z = 17.4            # Mount top deck above perfboard -> cover local Z=19.0 mm (clears speaker Z=30.6)
+PCA_DECK_T = 2.4             # Top deck thickness (Z=15.0..17.4)
+PCA_BOSS_DROP = 2.0          # Downward boss extension below deck (Z=13.0..15.0 -> 4.4 mm thread bite)
+PCA_PILOT_R = 1.10           # Ø2.2 mm self-tapping pilot hole for M2.5x6/8 (or M3x6)
+PCA_FOOT_T = 2.6             # Foot flange thickness on perfboard (use M2x8/M2x10 through perfboard into base)
 
 
 # =============================================================================
@@ -616,22 +634,40 @@ def build_top_cover():
         # ---------------------------------------------------------------------
         # 4.3 ADD INTERNAL MOUNTS (Right-Cheek Ø14 Mic, 20x20 Touch, Ø28 Speaker)
         # ---------------------------------------------------------------------
-        # Right-cheek Ø14 mm INMP441 round mic cradle (embedded 0.5 mm into wall)
+        # Right-cheek Ø14 mm INMP441 tool-free 4-point snap-fit cradle (embedded 0.5 mm into wall)
         in_mic = RIGHT_MIC_PLANE.offset(-COVER_WALL + 0.5)
+        mic_arm_r = MIC_SNAP_INNER_R + MIC_CLIP_T / 2.0
+        mic_ledge_r = 7.30  # spans R=6.20..8.40 flush with 0.6 mm seal ring
+        mic_bead_r = MIC_SNAP_INNER_R - MIC_CLIP_BEAD / 2.0 + 0.05
+        mic_total_h = MIC_SEAL_H + MIC_CLIP_PCB_GAP + MIC_CLIP_LIP_H  # 3.40 mm inward
+
+        # Center acoustic seal ring + 4 diagonal corner seating ledges (0.6 mm proud)
         with BuildSketch(in_mic):
-            # Center acoustic seal ring around golden PCB hole (flush with bosses!)
             Circle(MIC_SEAL_OR)
-            # 2x M2 clamping bosses spaced 13.0 mm along Y (match PCB semicircular notches)
-            for mu in (-MIC_HOLE_DY / 2.0, MIC_HOLE_DY / 2.0):
-                with Locations((mu, 0.0)):
-                    Circle(MIC_BOSS_R)
-        extrude(amount=-(MIC_BOSS_H + 0.5))
-        # 2x small vertical locating stops (top/bottom of Ø14 mm PCB; leaves headers clear!)
+            for deg in MIC_CLIP_ANGLES:
+                rad = math.radians(deg)
+                ux, uy = math.cos(rad), math.sin(rad)
+                with Locations(Location((ux * mic_ledge_r, uy * mic_ledge_r), (0, 0, deg))):
+                    RectangleRounded(2.20, MIC_CLIP_W, 0.20)
+        extrude(amount=-(MIC_SEAL_H + 0.5))
+
+        # 4x diagonal springy clip arms (inner face at R=7.15 mm -> Ø14.30 mm)
         with BuildSketch(in_mic):
-            for mv in (-7.7, 7.7):
-                with Locations((0.0, mv)):
-                    RectangleRounded(4.0, 1.2, 0.4)
-        extrude(amount=-(1.8 + 0.5))
+            for deg in MIC_CLIP_ANGLES:
+                rad = math.radians(deg)
+                ux, uy = math.cos(rad), math.sin(rad)
+                with Locations(Location((ux * mic_arm_r, uy * mic_arm_r), (0, 0, deg))):
+                    RectangleRounded(MIC_CLIP_T, MIC_CLIP_W, 0.20)
+        extrude(amount=-(mic_total_h + 0.5))
+
+        # 4x inward retention beads at clip tips (grab Ø14 mm PCB rim by 0.30 mm)
+        with BuildSketch(in_mic.offset(-(MIC_SEAL_H + MIC_CLIP_PCB_GAP + 0.5))):
+            for deg in MIC_CLIP_ANGLES:
+                rad = math.radians(deg)
+                ux, uy = math.cos(rad), math.sin(rad)
+                with Locations(Location((ux * mic_bead_r, uy * mic_bead_r), (0, 0, deg))):
+                    RectangleRounded(MIC_CLIP_BEAD + 0.10, MIC_CLIP_W, 0.15)
+        extrude(amount=-MIC_CLIP_LIP_H)
 
         # Touch module: 2x outer M2 clamp bosses (for separate press-plate clamp)
         for tx in (-TTP_CLAMP_BOSS_DX / 2.0, TTP_CLAMP_BOSS_DX / 2.0):
@@ -677,12 +713,6 @@ def build_top_cover():
         with BuildSketch(RIGHT_MIC_PLANE.offset(0.6)):
             Circle(MIC_COUNTERSINK_R)
         extrude(amount=-(MIC_COUNTERSINK_D + 0.6), mode=Mode.SUBTRACT)
-        # 2x strictly BLIND M2 pilot holes on side mic bosses (stop 1.0 mm inside outer cheek -> 2.0 mm bite!)
-        with BuildSketch(RIGHT_MIC_PLANE.offset(-1.0)):
-            for mu in (-MIC_HOLE_DY / 2.0, MIC_HOLE_DY / 2.0):
-                with Locations((mu, 0.0)):
-                    Circle(M2_PILOT_R)
-        extrude(amount=-(COVER_WALL + MIC_BOSS_H - 0.5), mode=Mode.SUBTRACT)
 
         # Touch module flush pocket upward into roof (leaves exact 1.2 mm intact PLA wall!)
         ttp_ceiling = COVER_TOTAL_H - TTP_REMAINING_WALL  # 38.8 mm
@@ -906,6 +936,83 @@ def build_touch_clamp():
     return clamp.part
 
 
+def build_pca9685_mount():
+    """
+    Second-floor bridge bracket for the HW-170 16-channel PCA9685 (62.5 x 25.4 mm,
+    mounting hole pitch 55.5 x 19.0 mm verified from quadruped-desk-pet base STL).
+    Local Z=0.0 sits on top of the 1.6 mm 5x7 cm perfboard (world Z=DECK_Z+1.6=25.6 mm).
+    Three feet share the perfboard corner M2 holes (+22/+32, +22/-32, -22/+32); the
+    fourth foot sits at (-21.6, -19.0) to clear the rear-left KCD1 switch body (Y<-23).
+    """
+    legs = (
+        # (foot_x, foot_y, base_x, base_y, top_x, top_y)
+        ( 22.0,  32.0,  20.5,  27.8,  16.3,  25.8),  # Front-Right
+        ( 22.0, -32.0,  21.0, -27.2,  16.3, -29.4),  # Rear-Right
+        (-22.0,  32.0, -19.0,  28.8, -14.5,  25.8),  # Front-Left
+        (-21.6, -19.0, -17.4, -19.0, -13.5, -19.0),  # Mid-Left (clears KCD1 switch)
+    )
+
+    with BuildPart() as mount:
+        # 1. Main PCA9685 top deck (Z=15.0..17.4) + two left extension arms
+        with BuildSketch(Plane.XY.offset(PCA_DECK_Z - PCA_DECK_T)):
+            with Locations((PCA_OFFSET_X, PCA_OFFSET_Y)):
+                RectangleRounded(PCA_PCB_W, PCA_PCB_L, 2.0)
+            with Locations(((-7.2 - 16.8) / 2.0 + 0.5, 25.8)):
+                RectangleRounded(11.6, 5.2, 1.4)
+            with Locations(((-7.2 - 15.8) / 2.0 + 0.5, -19.0)):
+                RectangleRounded(10.6, 5.2, 1.4)
+        extrude(amount=PCA_DECK_T)
+
+        # 2. 4x downward M2.5 screw bosses under deck (Z=13.0..15.4)
+        with BuildSketch(Plane.XY.offset(PCA_DECK_Z - PCA_DECK_T - PCA_BOSS_DROP)):
+            for hx in (PCA_OFFSET_X - PCA_HOLE_DX / 2.0, PCA_OFFSET_X + PCA_HOLE_DX / 2.0):
+                for hy in (PCA_OFFSET_Y - PCA_HOLE_DY / 2.0, PCA_OFFSET_Y + PCA_HOLE_DY / 2.0):
+                    with Locations((hx, hy)):
+                        Circle(2.6)
+        extrude(amount=PCA_BOSS_DROP + 0.4)
+
+        # 3. 4x single-SlotOverall stadium feet (Z=0..2.6) + slanted struts (Z=2.2..15.4)
+        for fx, fy, bx, by, tx, ty in legs:
+            mx, my = 0.5 * (fx + bx), 0.5 * (fy + by)
+            d_fb = math.hypot(bx - fx, by - fy)
+            ang_deg = math.degrees(math.atan2(by - fy, bx - fx))
+            with BuildSketch(Plane.XY.offset(0.0)):
+                with Locations(Location((mx, my), (0, 0, ang_deg))):
+                    SlotOverall(d_fb + 5.6, 5.6)
+            extrude(amount=PCA_FOOT_T)
+
+            with BuildSketch(Plane.XY.offset(PCA_FOOT_T - 0.4)):
+                with Locations((bx, by)):
+                    RectangleRounded(3.8, 3.8, 1.1)
+            with BuildSketch(Plane.XY.offset(PCA_DECK_Z - PCA_DECK_T + 0.4)):
+                with Locations((tx, ty)):
+                    RectangleRounded(3.8, 3.8, 1.1)
+            loft(ruled=True)
+
+        # 4. Central hollow solder-joint / wire-pass window in top deck
+        with BuildSketch(Plane.XY.offset(PCA_DECK_Z - PCA_DECK_T - 0.5)):
+            with Locations((PCA_OFFSET_X, PCA_OFFSET_Y)):
+                RectangleRounded(13.4, 46.0, 2.0)
+        extrude(amount=PCA_DECK_T + 1.0, mode=Mode.SUBTRACT)
+
+        # 5. 4x M2.5 pilot holes for PCA9685 (19.0 x 55.5 mm pitch)
+        with BuildSketch(Plane.XY.offset(PCA_DECK_Z - PCA_DECK_T - PCA_BOSS_DROP - 0.5)):
+            for hx in (PCA_OFFSET_X - PCA_HOLE_DX / 2.0, PCA_OFFSET_X + PCA_HOLE_DX / 2.0):
+                for hy in (PCA_OFFSET_Y - PCA_HOLE_DY / 2.0, PCA_OFFSET_Y + PCA_HOLE_DY / 2.0):
+                    with Locations((hx, hy)):
+                        Circle(PCA_PILOT_R)
+        extrude(amount=PCA_DECK_T + PCA_BOSS_DROP + 1.0, mode=Mode.SUBTRACT)
+
+        # 6. 4x M2 clearance holes (Ø2.4 mm) in feet
+        with BuildSketch(Plane.XY.offset(-0.5)):
+            for fx, fy, *_ in legs:
+                with Locations((fx, fy)):
+                    Circle(1.2)
+        extrude(amount=PCA_FOOT_T + 1.0, mode=Mode.SUBTRACT)
+
+    return mount.part
+
+
 # =============================================================================
 # 5. EXPORT STEP + STL
 # =============================================================================
@@ -937,16 +1044,23 @@ if __name__ == "__main__":
     export_step(clamp_part, str(out_dir / "sesame_xiaozhi_touch_clamp.step"))
     export_stl(clamp_part, str(out_dir / "sesame_xiaozhi_touch_clamp.stl"))
 
+    print("Building PCA9685 second-floor bridge mount...")
+    pca_mount_part = build_pca9685_mount()
+    export_step(pca_mount_part, str(out_dir / "sesame_xiaozhi_pca9685_mount.step"))
+    export_stl(pca_mount_part, str(out_dir / "sesame_xiaozhi_pca9685_mount.stl"))
+
     cover_assembled = cover_part.moved(Location((0, 0, DECK_Z)))
     ear_z_world = DECK_Z + COVER_TOTAL_H - EAR_POCKET_DEPTH
     ear_r_asm = ear_r.moved(Location((EAR_OFFSET_X, EAR_OFFSET_Y, ear_z_world)))
     ear_l_asm = ear_l.moved(Location((-EAR_OFFSET_X, EAR_OFFSET_Y, ear_z_world)))
-    assembly = Compound(children=[base_part, cover_assembled, ear_r_asm, ear_l_asm])
+    pca_mount_asm = pca_mount_part.moved(Location((0, 0, DECK_Z + PERF_BOARD_T)))
+    assembly = Compound(children=[base_part, cover_assembled, ear_r_asm, ear_l_asm, pca_mount_asm])
     export_step(assembly, str(out_dir / "sesame_xiaozhi_assembly.step"))
 
     print("Done! Exported v5 STEP and STL files to:", out_dir)
-    print(f"  Base:        {TOTAL_W:.1f} x {BODY_L:.1f} x {BASE_TOTAL_H:.1f} mm (deck Z={DECK_Z:.1f})")
-    print(f"  Top Cover:   {BODY_W:.1f} x {BODY_L:.1f} x {COVER_TOTAL_H:.1f} mm (flat Z={COVER_TOTAL_H:.1f} upside-down print!)")
-    print(f"  Cat Ears:    L & R separate sculpted parts ({EAR_PLUG_W:.1f}x{EAR_PLUG_D:.1f} plug, +{EAR_HEIGHT:.1f} mm tall)")
-    print(f"  Touch Clamp: 37.6 x 18.0 x 4.8 mm (2x M2 press-plate for 20x20 mm touch PCB)")
-    print(f"  Assembly:    {TOTAL_W:.1f} x {BODY_L:.1f} x {DECK_Z + COVER_TOTAL_H + EAR_HEIGHT:.1f} mm")
+    print(f"  Base:          {TOTAL_W:.1f} x {BODY_L:.1f} x {BASE_TOTAL_H:.1f} mm (deck Z={DECK_Z:.1f})")
+    print(f"  Top Cover:     {BODY_W:.1f} x {BODY_L:.1f} x {COVER_TOTAL_H:.1f} mm (flat Z={COVER_TOTAL_H:.1f} upside-down print!)")
+    print(f"  Cat Ears:      L & R separate sculpted parts ({EAR_PLUG_W:.1f}x{EAR_PLUG_D:.1f} plug, +{EAR_HEIGHT:.1f} mm tall)")
+    print(f"  Touch Clamp:   37.6 x 18.0 x 4.8 mm (2x M2 press-plate for 20x20 mm touch PCB)")
+    print(f"  PCA9685 Mount: {PCA_PCB_W:.1f}x{PCA_PCB_L:.1f} deck at Z={DECK_Z + PERF_BOARD_T + PCA_DECK_Z:.1f} mm (holes {PCA_HOLE_DY:.1f}x{PCA_HOLE_DX:.1f} mm)")
+    print(f"  Assembly:      {TOTAL_W:.1f} x {BODY_L:.1f} x {DECK_Z + COVER_TOTAL_H + EAR_HEIGHT:.1f} mm")
