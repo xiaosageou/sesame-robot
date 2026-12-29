@@ -213,14 +213,14 @@ TTP_RING_OR = 7.5            # Ø15.0 mm subtle outer engraved touch ring OD
 TTP_RING_IR = 6.6            # Ø13.2 mm subtle outer engraved touch ring ID
 TTP_RING_DEPTH = 0.30        # Shallow indicator groove depth on top exterior
 
-# --- Rear Ø28 mm Round Speaker (4-point diagonal snap-fit clips + concentric grille) ---
+# --- Rear Ø28.3 mm Round Speaker (3.9 mm outer rim, 4-point diagonal snap-fit clips) ---
 SPK_OFFSET_Y = -21.5         # Rear half of flat crown (clears touch pocket & rear arc)
-SPK_DIAMETER = 28.0          # Nominal round speaker outer diameter
-SPK_INNER_R = 14.1           # Snug 28.2 mm snap circle inner radius
+SPK_DIAMETER = 28.3          # Measured round speaker outer diameter
+SPK_INNER_R = 14.30          # Snug Ø28.60 mm snap circle (+0.15 mm/side FDM clearance)
 SPK_CLIP_W = 4.6             # Clip tangential width
-SPK_CLIP_T = 1.6             # Clip radial thickness
-SPK_CLIP_H = 6.8             # Clip height downward from inner roof (Z=30.6..37.4)
-SPK_CLIP_BEAD = 0.55         # Gentle inward retention lip at bottom tip
+SPK_CLIP_T = 1.45            # Slightly thinner arm for smooth PLA snap flex
+SPK_CLIP_H = 5.35            # 4.15 mm rim pocket (3.9+0.25) + 1.2 mm bead (Z=32.05..37.4)
+SPK_CLIP_BEAD = 0.50         # Inward lip to R=13.80 (grabs R=14.15 rim by 0.35 mm/side)
 SPK_CLIP_ANGLES = (45.0, 135.0, 225.0, 315.0)  # Diagonal 4-point snap positions
 
 # --- Rear Panel I/O (vertical rear wall local Z=0..28.5, Y=-43.0) ---
@@ -679,11 +679,11 @@ def build_top_cover():
                     align=(Align.CENTER, Align.CENTER, Align.MIN),
                 )
 
-        # Rear Ø28 mm Round Speaker: 4x diagonal elastic snap-fit clips (45/135/225/315 deg)
+        # Rear Ø28.3 mm Round Speaker: 4x diagonal elastic snap-fit clips (45/135/225/315 deg)
         for deg in SPK_CLIP_ANGLES:
             rad = math.radians(deg)
             ux, uy = math.cos(rad), math.sin(rad)
-            # Main clip arm (inner face at R = SPK_INNER_R = 14.1 mm)
+            # Main clip arm (inner face at R = SPK_INNER_R = 14.30 mm)
             arm_r = SPK_INNER_R + SPK_CLIP_T / 2.0
             with Locations((ux * arm_r, SPK_OFFSET_Y + uy * arm_r, INNER_H - SPK_CLIP_H)):
                 Box(
@@ -693,7 +693,7 @@ def build_top_cover():
                     rotation=(0, 0, deg),
                     align=(Align.CENTER, Align.CENTER, Align.MIN),
                 )
-            # Gentle inward retention bead at bottom tip (0.55 mm lip, 1.2 mm tall)
+            # Gentle inward retention bead at bottom tip (0.50 mm lip, 1.2 mm tall)
             bead_r = SPK_INNER_R - SPK_CLIP_BEAD / 2.0 + 0.1
             with Locations((ux * bead_r, SPK_OFFSET_Y + uy * bead_r, INNER_H - SPK_CLIP_H)):
                 Box(
