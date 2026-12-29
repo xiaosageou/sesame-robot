@@ -147,12 +147,12 @@ LCD154_WIN = 28.60    # Square viewing window (AA 27.72 + margin)
 LCD154_BEZEL_RECESS = 30.60  # Outer shallow rounded bezel frame
 LCD154_BEZEL_R = 2.4  # Cute soft corner radius on outer window frame
 LCD154_WIN_R = 1.6    # Soft corner radius on viewing window
-LCD154_PCB_SHIFT_X = -2.2    # Shifts PCB left so active display sits centered at X=0
-LCD154_HOLE_DX = 38.5        # Mounting hole pitch along X
-LCD154_HOLE_DY = 27.0        # Mounting hole pitch along tilted face
-LCD154_STANDOFF_D = 2.0      # Boss height matching LCD glass thickness
+LCD154_PCB_SHIFT_X = -1.8    # Shifts PCB left so active display sits centered at X=0 (matches photo)
+LCD154_HOLE_DX = 38.1        # Measured mounting hole pitch along X
+LCD154_HOLE_DY = 26.8        # Measured mounting hole pitch along tilted face
+LCD154_STANDOFF_D = 2.4      # Boss height = 2.3 mm glass (3.3-1.0) + 0.1 mm anti-crush clearance
 LCD154_CRADLE_D = 4.6        # Rail depth inward from inner front face
-LCD154_BOSS_R = 2.3          # Ø4.6 mm M2 boss outer radius
+LCD154_BOSS_R = 2.1          # Ø4.2 mm M2 boss (1.25 mm wall, clears glass bezel edge cleanly)
 
 # --- Separate Glue-On Cat Ears (original Sesame style; flat crown for upside-down print) ---
 EAR_OFFSET_X = 15.0          # Symmetric center X on flat Z=40.0 crown shoulders
@@ -610,9 +610,9 @@ def build_top_cover():
         with BuildSketch(in_front):
             with Locations((LCD154_PCB_SHIFT_X, lcd_y_b - 0.7)):
                 RectangleRounded(LCD154_RECESS_W + 3.2, 1.4, 0.4)
-        extrude(amount=-(2.2 + 0.5))
+        extrude(amount=-(2.6 + 0.5))
 
-        # 4x M2 standoff bosses (height 2.0 mm inward from inner front wall)
+        # 4x M2 standoff bosses (height 2.4 mm inward from inner front wall)
         with BuildSketch(in_front):
             for hx in (
                 LCD154_PCB_SHIFT_X - LCD154_HOLE_DX / 2.0,
