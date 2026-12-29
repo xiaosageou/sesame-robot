@@ -225,10 +225,10 @@ SPK_CLIP_ANGLES = (45.0, 135.0, 225.0, 315.0)  # Diagonal 4-point snap positions
 
 # --- Rear Panel I/O (vertical rear wall local Z=0..28.5, Y=-43.0) ---
 # Swapped layout (looking from rear): USB-C left (ESP32-S3) | PH2.0 center | KCD1 right
-SWITCH_W = 13.2              # KCD1 rocker switch width
-SWITCH_H = 19.6              # KCD1 rocker switch height
-SWITCH_X = 11.4              # Right-rear placement (X=+4.80..+18.00)
-SWITCH_Z_LOCAL = 13.5        # Spans local Z=3.7..23.3 (clears rabbet & top servo pins)
+SWITCH_W = 12.1              # Measured KCD1 body 11.7 mm + 0.4 mm FDM clearance
+SWITCH_H = 19.1              # Measured KCD1 body 18.5 mm + 0.6 mm barb-root clearance (21.4 mm barbs)
+SWITCH_X = 11.4              # Right-rear placement (X=+5.35..+17.45)
+SWITCH_Z_LOCAL = 13.5        # Spans local Z=3.95..23.05 (clears rabbet & top servo pins)
 
 USBC_W = 12.5                # USB-C port access width
 USBC_H = 8.0                 # USB-C port access height
@@ -898,13 +898,13 @@ def build_top_cover():
 def build_touch_clamp():
     """
     Separate 2-screw press-plate clamp that bolts to the inner clamp bosses (Z=34.4 mm)
-    and uses two 2.8 mm riser ribs at X=+-11.4 mm to press a 1.6 mm touch PCB dead-flat
+    and uses two 3.4 mm riser ribs at X=+-11.4 mm to press a 1.0 mm touch PCB dead-flat
     against the 1.2 mm intact roof ceiling (Z=38.8 mm) while leaving the center open.
     """
     clamp_w = 37.6
     clamp_l = 18.0
     plate_t = 2.0
-    riser_h = 2.8  # bridges Z=34.4 boss face -> Z=37.2 underside of 1.6 mm PCB
+    riser_h = 3.4  # bridges Z=34.4 boss face -> Z=37.8 underside of 1.0 mm PCB
     with BuildPart() as clamp:
         with BuildSketch(Plane.XY):
             RectangleRounded(clamp_w, clamp_l, 2.2)
@@ -1083,6 +1083,6 @@ if __name__ == "__main__":
     print(f"  Base:          {TOTAL_W:.1f} x {BODY_L:.1f} x {BASE_TOTAL_H:.1f} mm (deck Z={DECK_Z:.1f})")
     print(f"  Top Cover:     {BODY_W:.1f} x {BODY_L:.1f} x {COVER_TOTAL_H:.1f} mm (flat Z={COVER_TOTAL_H:.1f} upside-down print!)")
     print(f"  Cat Ears:      L & R separate sculpted parts ({EAR_PLUG_W:.1f}x{EAR_PLUG_D:.1f} plug, +{EAR_HEIGHT:.1f} mm tall)")
-    print(f"  Touch Clamp:   37.6 x 18.0 x 4.8 mm (2x M2 press-plate for 20x20 mm touch PCB)")
+    print(f"  Touch Clamp:   37.6 x 18.0 x 5.4 mm (2x M2 press-plate for 1.0 mm touch PCB)")
     print(f"  PCA9685 Mount: X={PCA_PLATE_X_IN:.1f}..{PCA_PLATE_X_IN + PCA_PLATE_T:.1f}, Z={DECK_Z + PERF_BOARD_T:.1f}..{DECK_Z + PERF_BOARD_T + PCA_Z_BOT + PCA_PCB_W:.1f} mm (holes {PCA_HOLE_DY:.1f}x{PCA_HOLE_DZ:.1f} mm)")
     print(f"  Assembly:      {TOTAL_W:.1f} x {BODY_L:.1f} x {DECK_Z + COVER_TOTAL_H + EAR_HEIGHT:.1f} mm")
