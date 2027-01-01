@@ -69,18 +69,22 @@ PERF_L = 70.0         # Nominal perfboard length (Y)
 PERF_CLEAR = 1.0      # Total clearance (+0.5 mm per side)
 TRAY_W = PERF_W + PERF_CLEAR   # 51.0 mm inner width
 TRAY_L = PERF_L + PERF_CLEAR   # 71.0 mm inner length
-PERF_HOLE_DX = 44.0   # Standard 5x7cm perfboard corner hole X pitch
-PERF_HOLE_DY = 64.0   # Standard 5x7cm perfboard corner hole Y pitch
+PERF_HOLE_DX = 46.0   # Measured 5x7cm perfboard corner hole X pitch (+-23.0 mm)
+PERF_HOLE_DY = 65.5   # Measured 5x7cm perfboard corner hole Y pitch (+-32.75 mm)
 M2_PILOT_R = 0.85     # M2 self-tapping pilot hole radius (Ø1.7 mm for PLA)
 
-# --- Base Chassis (Sleek Tapered Underbelly + Rounded Servo Wings) ---
+# --- Base Chassis (Lightweight Battery-Hugging Hull + 45-deg Waist Flare + Gusseted Wings) ---
 BODY_W = 60.0         # Central body outer width (X: -30.0 .. +30.0)
 BODY_L = 86.0         # Central body outer length (Y: -43.0 .. +43.0)
 BODY_CORNER_R = 6.0   # Soft rounded corners (matches Sesame aesthetic)
-UNDERBELLY_H = 7.0    # Tapered boat-hull lower skirt Z=0..7.0 mm (40.6 deg support-free!)
-BELLY_BOT_W = 48.0    # Bottom tapered width (clears 41 mm battery with 3.5 mm/side)
-BELLY_BOT_L = 81.0    # Bottom tapered length (clears 76 mm battery with 2.5 mm/end)
-SERVO_WING_H = 17.0   # Midsection & servo wings Z=7.0..24.0 mm
+UNDERBELLY_H = 7.0    # Reference lower skirt height
+BELLY_BOT_W = 45.4    # Slim bottom width (2.2 mm wall around 41 mm battery bay)
+BELLY_BOT_L = 80.4    # Slim bottom length (2.2 mm wall around 76 mm battery bay)
+BELLY_MID_W = 46.4    # Drafted mid-hull width at FLARE_Z0 (2.7 mm wall)
+BELLY_MID_L = 80.8    # Drafted mid-hull length at FLARE_Z0
+FLARE_Z0 = 11.5       # Start of 45-deg support-free upper waist flare
+FLARE_Z1 = 18.0       # End of flare (matches BODY_W x BODY_L = 60 x 86)
+SERVO_WING_H = 17.0   # Reference deck height delta (DECK_Z = 24.0)
 DECK_Z = UNDERBELLY_H + SERVO_WING_H  # 24.0 mm (flush seam with Cat Top Cover!)
 
 COVER_WALL = 2.4      # Top cover wall thickness
@@ -108,6 +112,9 @@ SERVO_STANDOFF = 5.5  # Lateral shelf between body wall (30.0) and servo inner w
 SERVO_X_CENTER = BODY_W / 2.0 + SERVO_STANDOFF + SERVO_W / 2.0  # 41.5 mm
 TOTAL_W = 2.0 * (SERVO_X_CENTER + SERVO_W / 2.0)                # 95.0 mm
 WING_CORNER_R = 8.0   # Plush rounded outer wing corners
+WING_L = 77.0         # Contoured wing length (Y=-38.5..+38.5, 4.7 mm around +-33.8 servo holes)
+WING_Z_BOT = 14.5     # Underside of servo wings (Z=14.5..24.0 -> 8.0 mm M2 hole + 1.5 mm floor)
+WING_H = DECK_Z - WING_Z_BOT  # 9.5 mm rigid servo wing height
 
 # --- Cute Lofted Sesame-Cat Top Cover ---
 COVER_TOTAL_H = 40.0  # Main shell height (world Z=28.0..68.0 mm)
@@ -259,7 +266,7 @@ PCA_PCB_L = 62.5             # HW-170 PCB length (along Y)
 PCA_HOLE_DY = 55.5           # Verified from quadruped-desk-pet base STL
 PCA_HOLE_DZ = 19.0           # Verified from quadruped-desk-pet base STL
 PCA_PILOT_R = 1.10           # Ø2.2 mm self-tapping pilot hole for M2.5x6/8 (or M3x6)
-PCA_FOOT_T = 2.8             # Bottom mounting rail thickness on perfboard (shares right (+22,+-32) M2 holes)
+PCA_FOOT_T = 2.8             # Bottom mounting rail thickness on perfboard (shares right (+23.0,+-32.75) M2 holes)
 
 
 # =============================================================================
@@ -388,29 +395,48 @@ def build_cat_ear_part(side=1.0):
 
 def build_base_chassis():
     with BuildPart() as base:
-        # 3.1 Tapered boat-hull underbelly (Z=0..11.0 mm)
+        # 3.1 Slim battery-hugging lower hull (Z=0..FLARE_Z0=11.5 mm)
         with BuildSketch(Plane.XY):
-            RectangleRounded(BELLY_BOT_W, BELLY_BOT_L, BODY_CORNER_R)
-        with BuildSketch(Plane.XY.offset(UNDERBELLY_H)):
+            RectangleRounded(BELLY_BOT_W, BELLY_BOT_L, 4.5)
+        with BuildSketch(Plane.XY.offset(FLARE_Z0)):
+            RectangleRounded(BELLY_MID_W, BELLY_MID_L, 5.0)
+        loft(ruled=True)
+
+        # 3.2 45-deg support-free upper waist flare (Z=11.5..18.0 mm -> 60 x 86 mm)
+        with BuildSketch(Plane.XY.offset(FLARE_Z0)):
+            RectangleRounded(BELLY_MID_W, BELLY_MID_L, 5.0)
+        with BuildSketch(Plane.XY.offset(FLARE_Z1)):
             RectangleRounded(BODY_W, BODY_L, BODY_CORNER_R)
         loft(ruled=True)
 
-        # 3.2 Central midsection (Z=11.0..28.0 mm)
-        with BuildSketch(Plane.XY.offset(UNDERBELLY_H)):
+        # 3.3 Upper waist band (60 x 86 mm, Z=18.0..24.0 mm)
+        with BuildSketch(Plane.XY.offset(FLARE_Z1)):
             RectangleRounded(BODY_W, BODY_L, BODY_CORNER_R)
-        extrude(amount=SERVO_WING_H)
+        extrude(amount=DECK_Z - FLARE_Z1)
 
-        # 3.3 Rounded symmetric MG90S servo wings (95.0 x 86.0 mm, Z=11.0..28.0 mm)
-        with BuildSketch(Plane.XY.offset(UNDERBELLY_H)):
-            RectangleRounded(TOTAL_W, BODY_L, WING_CORNER_R)
-        extrude(amount=SERVO_WING_H)
+        # 3.4 Lightweighted contoured MG90S servo wings (95.0 x 77.0 x 9.5 mm at Z=14.5..24.0 mm)
+        with BuildSketch(Plane.XY.offset(WING_Z_BOT)):
+            RectangleRounded(TOTAL_W, WING_L, WING_CORNER_R)
+        extrude(amount=WING_H)
 
-        # 3.4 Upper rabbet tenon (54.6 x 80.6 x 3.5 mm at Z=28.0..31.5 mm)
+        # 3.4b 6x 45-deg self-supporting underside stiffening gussets under servo wings
+        for sx in (-1.0, 1.0):
+            for gy in (-34.0, 0.0, 34.0):
+                with BuildSketch(Plane.XZ.offset(-gy)):
+                    Polygon(
+                        (sx * 23.0, 3.0),
+                        (sx * 34.5, WING_Z_BOT + 0.2),
+                        (sx * 23.0, WING_Z_BOT + 0.2),
+                        align=None,
+                    )
+                extrude(amount=1.8, both=True)
+
+        # 3.5 Upper rabbet tenon (54.6 x 80.6 x 3.5 mm at Z=24.0..27.5 mm)
         with BuildSketch(Plane.XY.offset(DECK_Z)):
             RectangleRounded(TENON_W, TENON_L, TENON_R)
         extrude(amount=RABBET_H)
 
-        # 3.5 Centered battery compartment (39.0 x 76.0 mm, floor=2.0 mm)
+        # 3.6 Centered battery compartment (41.0 x 76.0 mm, floor=2.0 mm)
         with Locations((0, 0, FLOOR_T)):
             Box(
                 BAT_W,
@@ -420,7 +446,14 @@ def build_base_chassis():
                 mode=Mode.SUBTRACT,
             )
 
-        # 3.6 Upper 5x7 cm perfboard deck (51.0 x 71.0 mm, starts at Z=28.0 mm)
+        # 3.6b 3x battery-floor rounded weight-relief & cooling cutouts (leaves 4.5 mm rim + 5.5 mm ribs)
+        with BuildSketch(Plane.XY.offset(-0.5)):
+            for fy in (-23.0, 0.0, 23.0):
+                with Locations((0.0, fy)):
+                    RectangleRounded(31.0, 17.5, 4.5)
+        extrude(amount=FLOOR_T + 1.0, mode=Mode.SUBTRACT)
+
+        # 3.7 Upper 5x7 cm perfboard deck (51.0 x 71.0 mm, starts at Z=24.0 mm)
         with Locations((0, 0, DECK_Z)):
             Box(
                 TRAY_W,
@@ -430,7 +463,23 @@ def build_base_chassis():
                 mode=Mode.SUBTRACT,
             )
 
-        # 3.7 Rear perfboard-edge battery-lead channel (18.0 x 4.5 mm -> 3.25 mm open behind perfboard)
+        # 3.7b 4x hidden top-down truss pockets under perfboard side shelves (|X|=22.4..25.4, Z=17.5..24.0)
+        with BuildSketch(Plane.XY.offset(17.5)):
+            for sx in (-1.0, 1.0):
+                for sy in (-17.5, 17.5):
+                    with Locations((sx * 23.9, sy)):
+                        RectangleRounded(3.0, 20.0, 1.1)
+        extrude(amount=DECK_Z - 17.5 + 0.5, mode=Mode.SUBTRACT)
+
+        # 3.7c 4x wing-shoulder I-beam lightening cutouts (through Z=14.5..24.0)
+        with BuildSketch(Plane.XY.offset(WING_Z_BOT - 1.0)):
+            for sx in (-1.0, 1.0):
+                for sy in (-20.0, 20.0):
+                    with Locations((sx * 32.7, sy)):
+                        RectangleRounded(3.0, 17.0, 1.2)
+        extrude(amount=WING_H + 2.0, mode=Mode.SUBTRACT)
+
+        # 3.8 Rear perfboard-edge battery-lead channel (18.0 x 4.5 mm -> 3.25 mm open behind perfboard)
         with Locations((0, -36.5, DECK_Z - 3.0)):
             Box(
                 18.0,
@@ -440,38 +489,38 @@ def build_base_chassis():
                 mode=Mode.SUBTRACT,
             )
 
-        # 3.8 4x MG90S hip servo pockets (open on outer edge, inner wall at |X|=35.5)
+        # 3.9 4x MG90S hip servo pockets (open on outer edge, inner wall at |X|=35.5)
         pocket_w = SERVO_W + 0.6
         pocket_x_center = BODY_W / 2.0 + SERVO_STANDOFF + pocket_w / 2.0  # 41.8 mm
         with Locations(
-            (pocket_x_center, SERVO_Y_OFFSET, UNDERBELLY_H - 1.0),
-            (pocket_x_center, -SERVO_Y_OFFSET, UNDERBELLY_H - 1.0),
-            (-pocket_x_center, SERVO_Y_OFFSET, UNDERBELLY_H - 1.0),
-            (-pocket_x_center, -SERVO_Y_OFFSET, UNDERBELLY_H - 1.0),
+            (pocket_x_center, SERVO_Y_OFFSET, WING_Z_BOT - 1.0),
+            (pocket_x_center, -SERVO_Y_OFFSET, WING_Z_BOT - 1.0),
+            (-pocket_x_center, SERVO_Y_OFFSET, WING_Z_BOT - 1.0),
+            (-pocket_x_center, -SERVO_Y_OFFSET, WING_Z_BOT - 1.0),
         ):
             Box(
                 pocket_w,
                 SERVO_L,
-                SERVO_WING_H + 2.0,
+                WING_H + 2.0,
                 align=(Align.CENTER, Align.CENTER, Align.MIN),
                 mode=Mode.SUBTRACT,
             )
 
-        # 3.9 2x side servo-wire routing slots in wings (13.0 x 6.0 mm, fits 4x Dupont plugs)
+        # 3.10 2x side servo-wire routing slots in wings (13.0 x 6.0 mm, fits 4x Dupont plugs)
         wing_slot_x = BODY_W / 2.0 + SERVO_STANDOFF + 6.5  # Inner face at |X|=35.5
         with Locations(
-            (wing_slot_x, 0, UNDERBELLY_H - 1.0),
-            (-wing_slot_x, 0, UNDERBELLY_H - 1.0),
+            (wing_slot_x, 0, WING_Z_BOT - 1.0),
+            (-wing_slot_x, 0, WING_Z_BOT - 1.0),
         ):
             Box(
                 13.0,
                 6.0,
-                SERVO_WING_H + 2.0,
+                WING_H + 2.0,
                 align=(Align.CENTER, Align.CENTER, Align.MIN),
                 mode=Mode.SUBTRACT,
             )
 
-        # 3.10 2x upper side servo-cable entry notches across base rabbet into perfboard tray
+        # 3.11 2x upper side servo-cable entry notches across base rabbet into perfboard tray
         for sx in (-26.5, 26.5):
             with Locations((sx, 0, DECK_Z)):
                 Box(
@@ -482,7 +531,7 @@ def build_base_chassis():
                     mode=Mode.SUBTRACT,
                 )
 
-        # 3.11 8x M2 self-tapping pilot holes for 4x MG90S servos
+        # 3.12 8x M2 self-tapping pilot holes for 4x MG90S servos (8.0 mm deep, 1.5 mm floor above Z=14.5)
         servo_hole_ys = [
             SERVO_Y_OFFSET + SERVO_HOLE_DY / 2.0,
             SERVO_Y_OFFSET - SERVO_HOLE_DY / 2.0,
@@ -497,12 +546,12 @@ def build_base_chassis():
         with Locations(hole_pts):
             Cylinder(
                 radius=M2_PILOT_R,
-                height=10.0,
+                height=8.0,
                 align=(Align.CENTER, Align.CENTER, Align.MAX),
                 mode=Mode.SUBTRACT,
             )
 
-        # 3.12 4x M2 mounting holes on the perfboard support shelf (44 x 64 mm pitch)
+        # 3.13 4x M2 mounting holes on the perfboard support shelf (46.0 x 65.5 mm pitch -> +-23.0, +-32.75)
         with Locations(
             (PERF_HOLE_DX / 2.0, PERF_HOLE_DY / 2.0, DECK_Z),
             (PERF_HOLE_DX / 2.0, -PERF_HOLE_DY / 2.0, DECK_Z),
@@ -516,8 +565,8 @@ def build_base_chassis():
                 mode=Mode.SUBTRACT,
             )
 
-        # 3.13 4x side M2 pilot holes in solid corner bosses of rabbet tenon
-        cover_screw_z = DECK_Z + COVER_SCREW_Z_LOCAL  # 29.75 mm
+        # 3.14 4x side M2 pilot holes in solid corner bosses of rabbet tenon
+        cover_screw_z = DECK_Z + COVER_SCREW_Z_LOCAL  # 25.75 mm
         for sign in (-1.0, 1.0):
             cx = sign * (TENON_W / 2.0 - COVER_SCREW_PILOT_DEPTH / 2.0 + 0.25)
             for sy in (-COVER_SCREW_Y, COVER_SCREW_Y):
@@ -954,10 +1003,10 @@ def build_pca9685_mount():
     )
 
     with BuildPart() as mount:
-        # 1. Bottom perfboard mounting rail (Z=0..2.8, X=20.0..25.2, Y=-34.8..+34.8)
+        # 1. Bottom perfboard mounting rail (Z=0..2.8, X=20.0..25.3, Y=-35.0..+35.0)
         with BuildSketch(Plane.XY.offset(0.0)):
-            with Locations((22.6, 0.0)):
-                RectangleRounded(5.2, 69.6, 2.2)
+            with Locations((22.65, 0.0)):
+                RectangleRounded(5.3, 70.0, 2.2)
         extrude(amount=PCA_FOOT_T)
 
         # 2. Lower PCB resting shelf protruding -X to X=17.8 (Z=0..1.55)
@@ -1025,10 +1074,10 @@ def build_pca9685_mount():
                         Circle(PCA_PILOT_R)
         extrude(amount=4.6, mode=Mode.SUBTRACT)
 
-        # 8. 2x M2 clearance holes (Ø2.4 mm) at perfboard right corners (+22.0, +-32.0)
+        # 8. 2x M2 clearance holes (Ø2.4 mm) at perfboard right corners (+23.0, +-32.75)
         with BuildSketch(Plane.XY.offset(-0.5)):
-            for sy in (-32.0, 32.0):
-                with Locations((22.0, sy)):
+            for sy in (-PERF_HOLE_DY / 2.0, PERF_HOLE_DY / 2.0):
+                with Locations((PERF_HOLE_DX / 2.0, sy)):
                     Circle(1.2)
         extrude(amount=PCA_FOOT_T + 1.0, mode=Mode.SUBTRACT)
 
